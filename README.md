@@ -29,10 +29,19 @@ One TypeScript codebase builds both the Chrome and the Firefox package.
 - List of all records for a year and month range, as CSV (Excel-friendly) or JSON.
 - Optional full detail document per e-Faktur (a second file, one CSV row per
   transaction line).
-- Other filters active in the CoreTax table still apply.
+- Year and months come from the panel, not from the table's own period filter,
+  so a table showing only two months still exports the whole year.
+- Every other filter active in the table (verified on the live Pajak Masukan
+  page with an NPWP filter) restricts the export. Clear them first to export
+  everything in the period.
 
 **Supported pages:** Pajak Masukan, Retur Pajak Masukan, Pajak Keluaran, Retur
 Pajak Keluaran, e-Bupot BPU, BPNR, BP21, BP26, SP and CY.
+
+**Verification status:** the period filter (`TaxInvoiceYear` / `TaxInvoicePeriod`)
+is verified for e-Faktur only. For e-Bupot the real field names are unconfirmed;
+if the table filters its period through a different field, the period export
+stops with an error instead of returning a partial result.
 
 ## Development
 
@@ -115,15 +124,14 @@ unchanged.
 
 ## Release notes for the stores
 
-- **Firefox:** the manifest reuses the gecko ID of the former PDF downloader
-  (`coretax-addon@addons.mozilla.org`) and version 4.0.0, so existing users of
-  that listing are upgraded in place. Change the ID in `wxt.config.ts` to
-  publish a separate add-on instead. The minimum version is Firefox 140 (MV3
-  `world: "MAIN"` plus `data_collection_permissions`). The Firefox build passes
-  `web-ext lint` with no errors or warnings.
-- **Chrome:** to upgrade existing users, upload the zip as a new version of the
-  existing PDF downloader item. Users of the raw-data item need a pointer to
-  the new item.
+- **Separate listings.** Both stores get a new item; the legacy listings are
+  left untouched until this extension has been verified on all document types.
+- **Firefox:** gecko ID `coretax-toolkit@mabaega.github.io` (permanent once
+  published). The minimum version is Firefox 140 (MV3 `world: "MAIN"` plus
+  `data_collection_permissions`). The build passed `web-ext lint` with no
+  errors or warnings when it was first set up.
+- **Chrome:** upload `.output/coretax-toolkit-<version>-chrome.zip` as a new
+  item; the Web Store assigns its own extension ID.
 - Users who keep a legacy extension installed alongside this one see two
   floating buttons. Both keep working, because the hooks only observe.
 

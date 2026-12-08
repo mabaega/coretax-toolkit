@@ -33,10 +33,10 @@ export default defineConfig({
       ? {
           browser_specific_settings: {
             gecko: {
-              // Reuses the ID of the former "CoreTax Enhanced PDF Downloader"
-              // listing so existing users are upgraded in place. Change it if
-              // this should ship as a separate add-on.
-              id: 'coretax-addon@addons.mozilla.org',
+              // Own ID: this ships as a separate add-on, not as an update to the
+              // legacy "CoreTax Enhanced PDF Downloader" listing. The ID is
+              // permanent once published; do not change it afterwards.
+              id: 'coretax-toolkit@mabaega.github.io',
               // 128 is enough for `world: "MAIN"`; 140 (current ESR) is the first
               // version that understands `data_collection_permissions`, which
               // AMO requires for new submissions.
