@@ -352,7 +352,11 @@ export class ToolkitApp {
             'Sertakan detail per faktur (file kedua, lebih lama)',
           )
         : h('div', { class: 'ct-note' }, 'Detail per dokumen tidak tersedia untuk e-Bupot.'),
-      h('div', { class: 'ct-note' }, 'Filter lain yang sedang aktif di tabel CoreTax ikut diterapkan.'),
+      h(
+        'div',
+        { class: 'ct-note' },
+        'Tahun dan bulan mengikuti pilihan di atas, bukan filter periode di tabel. Filter lain di tabel (misalnya NPWP) tetap berlaku; kosongkan dulu untuk mengambil semua.',
+      ),
       h(
         'div',
         { class: 'ct-actions' },
