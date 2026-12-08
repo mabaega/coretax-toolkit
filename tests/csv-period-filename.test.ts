@@ -84,6 +84,15 @@ describe('period', () => {
     expect(base.Filters).toHaveLength(2);
   });
 
+  it('refuses to guess when the period is filtered through an unknown field', () => {
+    const base = { Rows: 10, Filters: [{ PropertyName: 'TaxPeriodMonth', Value: 1, MatchMode: 'equals' }] };
+    expect(() => buildPeriodListRequest(base, { year: 2025, monthFrom: 1, monthTo: 12 })).toThrow(/TaxPeriodMonth/);
+  });
+
+  it('refuses when the request carries no filter list', () => {
+    expect(() => buildPeriodListRequest({ Rows: 10 }, { year: 2025, monthFrom: 1, monthTo: 12 })).toThrow(/filter/);
+  });
+
   it('validates', () => {
     const now = new Date('2026-06-01');
     expect(validatePeriod({ year: 2026, monthFrom: 1, monthTo: 12 }, now)).toBeNull();

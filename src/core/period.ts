@@ -33,6 +33,9 @@ export function describePeriod(p: PeriodFilter): string {
   return p.monthFrom === p.monthTo ? `${from} ${p.year}` : `${from}–${to} ${p.year}`;
 }
 
+const PERIOD_FIELDS = ['TaxInvoiceYear', 'TaxInvoicePeriod'];
+const PERIOD_LIKE = /year|period|masa|tahun/i;
+
 function upsertFilter(filters: ListFilter[], name: string, value: unknown, matchMode: string): void {
   const existing = filters.find((f) => f.PropertyName === name);
   if (existing) {
@@ -54,11 +57,27 @@ function upsertFilter(filters: ListFilter[], name: string, value: unknown, match
 export function buildPeriodListRequest(base: ListRequestBody, period: PeriodFilter): ListRequestBody {
   const body: ListRequestBody = structuredClone(base);
   body.Rows = 0;
-  if (Array.isArray(body.Filters)) {
-    upsertFilter(body.Filters, 'TaxInvoiceYear', period.year, 'equals');
-    const codes: string[] = [];
-    for (let m = period.monthFrom; m <= period.monthTo; m++) codes.push(periodCode(m));
-    upsertFilter(body.Filters, 'TaxInvoicePeriod', codes, 'contains');
+  if (!Array.isArray(body.Filters)) {
+    // Without a filter list the period cannot be applied, and `Rows: 0` would
+    // then return everything while the panel reports a single period.
+    throw new Error('Permintaan tabel CoreTax tidak memuat daftar filter, sehingga periode tidak bisa diterapkan. Data tidak diambil.');
   }
+
+  // Our year/period names are verified for e-Faktur only. If the captured
+  // request already filters on a differently named year/period field, adding
+  // ours would AND the two and silently keep the portal's narrower period.
+  const foreign = body.Filters.map((f) => f.PropertyName).filter(
+    (name) => !PERIOD_FIELDS.includes(name) && PERIOD_LIKE.test(name),
+  );
+  if (foreign.length > 0) {
+    throw new Error(
+      `Tabel ini memfilter periode lewat field yang belum dikenali (${foreign.join(', ')}), sehingga hasilnya bisa hanya sebagian. Data tidak diambil.`,
+    );
+  }
+
+  upsertFilter(body.Filters, 'TaxInvoiceYear', period.year, 'equals');
+  const codes: string[] = [];
+  for (let m = period.monthFrom; m <= period.monthTo; m++) codes.push(periodCode(m));
+  upsertFilter(body.Filters, 'TaxInvoicePeriod', codes, 'contains');
   return body;
 }
