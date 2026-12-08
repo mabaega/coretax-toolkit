@@ -148,3 +148,16 @@ unchanged.
   page could observe it. Those scripts can already read it from the portal's
   own requests, so this adds no new exposure, but keep it in mind if the
   protocol is extended.
+
+## Disclaimer
+
+CoreTax Toolkit is an unofficial tool and is not affiliated with, endorsed by
+or sponsored by the Directorate General of Taxes (DJP). Check exported data
+against the portal before relying on it for tax reporting.
+
+See [docs/privacy-policy.md](docs/privacy-policy.md) for what the extension
+reads and stores.
+
+## License
+
+[MIT](LICENSE)
