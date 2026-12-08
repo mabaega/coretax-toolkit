@@ -60,6 +60,21 @@ Chrome no longer does). Point `CHROMIUM_PATH` at a Playwright/Chrome-for-Testing
 build, e.g. `CHROMIUM_PATH=".../ms-playwright/chromium-1234/chrome-win64/chrome.exe"`.
 Set `HEADED=1` to watch it run.
 
+### Reproducing the store build
+
+Requirements: Node.js 22.12 or later (developed and tested with Node 24) and
+npm 10 or later, on Windows, macOS or Linux. No other tools are needed.
+
+```bash
+npm ci                 # installs the exact versions from package-lock.json
+npm run zip:firefox    # -> .output/coretax-toolkit-<version>-firefox.zip
+npm run zip            # -> .output/coretax-toolkit-<version>-chrome.zip
+```
+
+The unpacked build is also left in `.output/firefox-mv3` and
+`.output/chrome-mv3`. The bundler (WXT with Vite) only concatenates and
+minifies the TypeScript in `src/`; nothing else is generated.
+
 ## Architecture
 
 ```
