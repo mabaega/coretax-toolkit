@@ -1,0 +1,31 @@
+{
+  "name": "coretax-toolkit",
+  "description": "Browser extension for the Indonesian CoreTax DJP portal: bulk PDF download and raw data export (JSON/CSV) for e-Faktur and e-Bupot.",
+  "private": true,
+  "version": "4.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "dev:firefox": "wxt -b firefox",
+    "build": "wxt build",
+    "build:firefox": "wxt build -b firefox",
+    "zip": "wxt zip",
+    "zip:firefox": "wxt zip -b firefox",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check": "npm run typecheck && npm run test",
+    "e2e": "wxt build && node e2e/smoke.mjs",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "happy-dom": "^21.0.4",
+    "playwright": "^1.65.2",
+    "typescript": "~5.9",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  },
+  "dependencies": {
+    "fflate": "^0.8.4"
+  }
+}

@@ -1,0 +1,142 @@
+# CoreTax Toolkit
+
+Browser extension for the Indonesian tax portal **CoreTax DJP**
+(`coretaxdjp.pajak.go.id`). It merges and replaces four legacy extensions,
+which are kept in the separate
+[`mabaega/CoreTax-Next`](https://github.com/mabaega/CoreTax-Next) repository
+until this one has been verified on the live portal:
+
+| Legacy extension | Replaced by |
+|---|---|
+| `ChromeCoreTaxEnhancedPDFDownloader` (v1.0.1) | "Unduh PDF" tab |
+| `MozzilaCoreTaxEnhancedPDFDownloader` (v3.0.3) | "Unduh PDF" tab |
+| `ChromeCoreTaxRawDataDownloader` (v1.1.0) | "Data Mentah" tab |
+| `MozillaCoreTaxRawDataDownloader` (v1.1.0) | "Data Mentah" tab |
+
+One TypeScript codebase builds both the Chrome and the Firefox package.
+
+## Features
+
+**PDF download** (e-Faktur and e-Bupot)
+- Source: rows ticked in the table, every row on the current table page, or
+  every document in a tax period (fetched from the server, not limited to the
+  visible page).
+- Save as one ZIP (default) or as separate files.
+- Per-document failure report; cancel at any time. When you cancel or the
+  session expires midway, the files already fetched are still saved.
+
+**Raw data export**
+- List of all records for a year and month range, as CSV (Excel-friendly) or JSON.
+- Optional full detail document per e-Faktur (a second file, one CSV row per
+  transaction line).
+- Other filters active in the CoreTax table still apply.
+
+**Supported pages:** Pajak Masukan, Retur Pajak Masukan, Pajak Keluaran, Retur
+Pajak Keluaran, e-Bupot BPU, BPNR, BP21, BP26, SP and CY.
+
+## Development
+
+```bash
+npm install            # also runs `wxt prepare`
+npm run dev            # Chrome with hot reload
+npm run dev:firefox    # Firefox with hot reload
+npm run check          # typecheck + unit tests
+npm run e2e            # build + end-to-end test against a fake portal
+npm run zip            # store package for Chrome  -> .output/*.zip
+npm run zip:firefox    # store package (+ sources) for Firefox
+```
+
+`npm run e2e` needs a Chromium that accepts `--load-extension` (branded Google
+Chrome no longer does). Point `CHROMIUM_PATH` at a Playwright/Chrome-for-Testing
+build, e.g. `CHROMIUM_PATH=".../ms-playwright/chromium-1234/chrome-win64/chrome.exe"`.
+Set `HEADED=1` to watch it run.
+
+## Architecture
+
+```
+ portal page (MAIN world)                 extension (isolated world)
+┌──────────────────────────┐ postMessage ┌──────────────────────────────────────┐
+│ bridge/interceptor.ts    │────────────▶│ entrypoints/toolkit.content          │
+│  observes fetch + XHR:   │  token,     │  SessionStore  (token, list per URL) │
+│  bearer token, list      │  list       │  CoreTaxApi    (retry, timeout,      │
+│  responses (Payload.Data)│◀────────────│                 cancel, 401 handling)│
+└──────────────────────────┘  replay     │  features/     (pdf-download,        │
+                                         │                 raw-export)          │
+                                         │  ui/app.ts     (Shadow DOM panel)    │
+                                         └──────────────────────────────────────┘
+```
+
+| Path | Responsibility |
+|---|---|
+| `src/core/pages.ts` | **Registry of supported pages.** Routes, endpoints, PDF payloads, file names and key columns are data. Start here when DJP changes something. |
+| `src/core/endpoints.ts` | Portal origin and API prefixes (the only `core` code bundled into the page). |
+| `src/bridge/` | Interceptor plus a message protocol whose parser checks message shape. |
+| `src/core/session.ts` | Captured token and list responses, looked up per page. |
+| `src/core/api.ts`, `queue.ts` | HTTP client and sequential job runner. |
+| `src/core/selection.ts` | Reads ticked rows from the PrimeNG table DOM. |
+| `src/core/csv.ts`, `period.ts`, `filename.ts`, `save.ts` | Pure helpers (unit tested). |
+| `src/features/` | PDF and raw-export flows, independent of the UI. |
+| `src/ui/` | Floating button + panel, rendered in a shadow root. |
+| `e2e/` | Playwright smoke test with a fake CoreTax portal. |
+
+### Design decisions
+
+- **The interceptor runs at `document_start` in the MAIN world.** The
+  extension therefore sees the portal's very first list request. The legacy
+  extensions were injected after load, so users had to refresh the table
+  before the button worked.
+- **The interceptor only observes.** It never modifies requests or responses.
+  XHR is patched on the prototype, so `instanceof XMLHttpRequest` keeps working
+  for the portal.
+- **Captured data is scoped per page.** List responses are keyed by URL and
+  matched to the current page. Records from the previous page are never
+  offered after SPA navigation.
+- **Requests are sequential and paced** (1 s per PDF, 300 ms per detail
+  request), the same pacing the legacy extensions used without being blocked.
+- **Minimal permissions:** `storage` (remembers UI preferences only) plus host
+  access to `coretaxdjp.pajak.go.id`. Content scripts are declared in the
+  manifest, so `tabs`, `scripting`, `activeTab` and `webNavigation` are no
+  longer needed.
+- **No `innerHTML`:** all portal-derived text is inserted as text nodes.
+
+## Behaviour changes vs. the legacy extensions
+
+Intentional fixes:
+- BP26 PDFs are named `M_01-DOC003_Ebupot_2126_BP26_<number>.pdf`. Previously
+  the prefix was empty because of a duplicated `case "ebupotbp21"`.
+- CSV files start with a UTF-8 BOM, so Excel displays names with non-ASCII
+  characters correctly.
+- The tax-year upper bound follows the calendar (current year + 1) instead of
+  a hard-coded 2030.
+- Raw export saves partial detail results instead of discarding them on cancel.
+
+PDF file names, CSV column layout and raw-export file names are otherwise
+unchanged.
+
+## Release notes for the stores
+
+- **Firefox:** the manifest reuses the gecko ID of the former PDF downloader
+  (`coretax-addon@addons.mozilla.org`) and version 4.0.0, so existing users of
+  that listing are upgraded in place. Change the ID in `wxt.config.ts` to
+  publish a separate add-on instead. The minimum version is Firefox 140 (MV3
+  `world: "MAIN"` plus `data_collection_permissions`). The Firefox build passes
+  `web-ext lint` with no errors or warnings.
+- **Chrome:** to upgrade existing users, upload the zip as a new version of the
+  existing PDF downloader item. Users of the raw-data item need a pointer to
+  the new item.
+- Users who keep a legacy extension installed alongside this one see two
+  floating buttons. Both keep working, because the hooks only observe.
+
+## Known risks
+
+- **Undocumented API.** All endpoints, payload fields and the `x-dgt-code`
+  values were reverse-engineered from the portal. A DJP change can break
+  downloads without notice. The page registry keeps the fix in one place.
+- **DOM-dependent selection.** "Ticked rows" relies on PrimeNG markup.
+  Several selectors are tried, and the key column is only a hint, but a large
+  portal redesign would still need an update in `selection.ts`.
+- **Token exposure on the page.** The bearer token crosses from the MAIN world
+  to the extension via `window.postMessage`, so other scripts on the CoreTax
+  page could observe it. Those scripts can already read it from the portal's
+  own requests, so this adds no new exposure, but keep it in mind if the
+  protocol is extended.
