@@ -28,6 +28,8 @@ DATA MENTAH
 
 Halaman yang didukung: Pajak Masukan, Retur Pajak Masukan, Pajak Keluaran, Retur Pajak Keluaran, dan e-Bupot (BPU, BPNR, BP21, BP26, SP, CY).
 
+Status pengujian: fitur diuji penuh pada halaman e-Faktur Pajak Masukan. Halaman lain (Retur Pajak Masukan, Pajak Keluaran, Retur Pajak Keluaran, dan e-Bupot) menggunakan mekanisme yang sama tetapi belum semuanya diverifikasi di portal asli. Jika ekspor gagal atau hasilnya tidak lengkap, ekstensi akan menampilkan pesan, dan mohon laporkan lewat https://github.com/mabaega/coretax-toolkit/issues
+
 Catatan:
 • Tahun dan bulan mengikuti pilihan di panel, bukan filter periode di tabel. Filter lain di tabel (misalnya NPWP) tetap berlaku; kosongkan dulu untuk mengambil semua.
 • Seluruh proses berjalan di browser Anda. Tidak ada data yang dikirim ke pihak lain.
