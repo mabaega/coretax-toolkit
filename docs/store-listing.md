@@ -23,7 +23,7 @@ UNDUH PDF
 • Laporan dokumen yang gagal, bisa dibatalkan kapan saja; file yang sudah terunduh tetap tersimpan.
 
 DATA MENTAH
-• Daftar semua dokumen untuk tahun dan rentang bulan pilihan, sebagai Excel (.xlsx; angka, desimal, dan tanggal tampil benar di Excel versi Indonesia) atau JSON untuk developer.
+• Daftar semua dokumen untuk tahun dan rentang bulan pilihan, sebagai Excel (.xlsx) atau JSON untuk developer. Excel tersedia dalam dua pilihan: Ringkas (kolom yang umum dibutuhkan, berlabel Indonesia, tanggal dan angka tampil benar di Excel versi Indonesia) dan Lengkap (semua kolom dari portal). Pilihan Ringkas saat ini tersedia untuk Pajak Masukan.
 • Opsional: dokumen detail lengkap tiap e-Faktur, satu baris per transaksi.
 
 Halaman yang didukung: Pajak Masukan, Retur Pajak Masukan, Pajak Keluaran, Retur Pajak Keluaran, dan e-Bupot (BPU, BPNR, BP21, BP26, SP, CY).

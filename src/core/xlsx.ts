@@ -58,9 +58,15 @@ export function columnName(index: number): string {
 
 const STYLE_HEADER = 1;
 const STYLE_DATE = 2;
+const STYLE_MONEY = 3;
+const STYLE_PERCENT = 4;
 
 function cell(ref: string, value: Cell, style = 0): string {
-  if (typeof value === 'object') return `<c r="${ref}" s="${STYLE_DATE}"><v>${value.date}</v></c>`;
+  if (typeof value === 'object') {
+    if ('date' in value) return `<c r="${ref}" s="${STYLE_DATE}"><v>${value.date}</v></c>`;
+    const s = value.fmt === 'percent' ? STYLE_PERCENT : STYLE_MONEY;
+    return `<c r="${ref}" s="${s}"><v>${value.num}</v></c>`;
+  }
   const s = style ? ` s="${style}"` : '';
   if (typeof value === 'number') return `<c r="${ref}"${s}><v>${value}</v></c>`;
   const text = escapeXml(value.length > MAX_CELL_CHARS ? value.slice(0, MAX_CELL_CHARS) : value);
@@ -72,7 +78,7 @@ const REL_NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationsh
 const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 function sheetXml(table: Table): string {
-  const { headers, rows } = table;
+  const { headers, rows, widths } = table;
   const rowXml: string[] = [];
   if (headers.length > 0) {
     rowXml.push(`<row r="1">${headers.map((h, c) => cell(`${columnName(c)}1`, h, STYLE_HEADER)).join('')}</row>`);
@@ -86,6 +92,11 @@ function sheetXml(table: Table): string {
     `${XML}<worksheet xmlns="${NS}">` +
     '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
     '<sheetFormatPr defaultRowHeight="15"/>' +
+    (widths && widths.length > 0
+      ? `<cols>${widths
+          .map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${Math.max(4, Math.min(w, 80))}" customWidth="1"/>`)
+          .join('')}</cols>`
+      : '') +
     `<sheetData>${rowXml.join('')}</sheetData>` +
     (headers.length > 0 ? `<autoFilter ref="A1:${last}"/>` : '') +
     '</worksheet>'
@@ -100,9 +111,12 @@ const STYLES =
   '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<cellXfs count="5"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
-  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  // Built-in formats: 4 = #,##0.00 (grouping follows the viewer's locale), 10 = 0.00%
+  '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="10" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';
 

@@ -20,7 +20,7 @@ const screenshots = process.env.SCREENSHOT_DIR ?? workDir;
 
 /**
  * Minimal XLSX reader for the e2e test: rows of { t: 's' | 'n' | 'date', v }.
- * Cells with the date style (s="2") are reported as dates.
+ * Styled cells are reported by style: date (s=2), money (s=3), percent (s=4).
  */
 function readSheet(file) {
   const xml = strFromU8(unzipSync(readFileSync(file))['xl/worksheets/sheet1.xml']);
@@ -35,7 +35,8 @@ function readSheet(file) {
         cells.push({ t: 's', v: text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') });
       } else {
         const v = Number(body.match(/<v>(.*?)<\/v>/s)?.[1]);
-        cells.push({ t: /s="2"/.test(attrs) ? 'date' : 'n', v });
+        const style = attrs.match(/ s="(\d)"/)?.[1];
+        cells.push({ t: { 2: 'date', 3: 'money', 4: 'percent' }[style] ?? 'n', v });
       }
     }
     rows.push(cells);
@@ -155,20 +156,43 @@ try {
 
   assert.match(listXlsx.name, /^coretax_InputTax_2025_3_4_.*\.xlsx$/);
   assert.match(detailXlsx.name, /^coretax_InputTax-details_2025_3_4_.*\.xlsx$/);
+  // Default = "Ringkas": Indonesian labels, only the columns most people need.
   const list = readSheet(listXlsx.file);
   assert.equal(list.length, 5, 'header + 4 period rows');
+  assert.deepEqual(
+    list[0].map((c) => c.v),
+    ['Nomor Faktur', 'Tanggal Faktur', 'Masa Pajak', 'Tahun Pajak', 'NPWP Penjual', 'Nama Penjual', 'Referensi', 'Harga Jual', 'DPP Nilai Lain', 'PPN', 'PPnBM', 'Status'],
+  );
   const col = (rows, name) => rows[0].findIndex((c) => c.v === name);
   const first = list[1];
-  assert.deepEqual(first[col(list, 'SellerTIN')], { t: 's', v: '0012345678901234' }, 'TIN kept as text');
-  assert.deepEqual(first[col(list, 'SellerName')], { t: 's', v: 'PT Penjual "1", Tbk' }, 'quotes and markup intact');
-  assert.equal(first[col(list, 'TaxInvoiceDate')].t, 'date', 'date is a real Excel date');
-  assert.equal(first[col(list, 'TaxInvoiceDate')].v, 45723, '2025-03-07 as an Excel serial');
+  assert.deepEqual(first[col(list, 'NPWP Penjual')], { t: 's', v: '0012345678901234' }, 'TIN kept as text');
+  assert.deepEqual(first[col(list, 'Nama Penjual')], { t: 's', v: 'PT Penjual "1", Tbk' }, 'quotes and markup intact');
+  assert.equal(first[col(list, 'Tanggal Faktur')].t, 'date', 'date is a real Excel date');
+  assert.equal(first[col(list, 'Tanggal Faktur')].v, 45723, '2025-03-07 as an Excel serial');
+  assert.deepEqual(first[col(list, 'Masa Pajak')], { t: 'n', v: 3 }, 'period code TD.00703 -> month 3');
+  assert.deepEqual(first[col(list, 'Tahun Pajak')], { t: 'n', v: 2025 }, 'year string -> number');
+  assert.deepEqual(first[col(list, 'PPN')], { t: 'money', v: 11000 }, 'amount with the money format');
   const detail = readSheet(detailXlsx.file);
   assert.equal(detail.length, 1 + 4 * 2, 'one row per transaction line');
   const detailCall = log.find((l) => l.path.endsWith('/inputinvoice/view'));
   assert.deepEqual(detailCall.body, { RecordIdentifier: 'rec-1', TaxpayerAggregateIdentifier: 'tp-1', EinvoiceVATStatus: 'VAT_VAT' });
   await page.screenshot({ path: join(screenshots, 'e2e-3-raw.png') });
   console.log(`  ${listXlsx.name} (${list.length - 1} rows), ${detailXlsx.name} (${detail.length - 1} rows)`);
+
+  step('Raw data: "Lengkap" exports every field under the portal\'s own names');
+  await page.getByRole('button', { name: 'Selesai' }).click();
+  await page.getByRole('tab', { name: 'Data Mentah' }).click();
+  await page.locator('.ct-body select').nth(3).selectOption('full');
+  await page.getByText('Sertakan detail per faktur').click(); // off again: list only
+  await page.getByRole('button', { name: 'Unduh Data' }).click();
+  await page.getByText('Data berhasil diunduh').waitFor({ timeout: 30_000 });
+  const [fullXlsx] = await nextDownloads(1);
+  const full = readSheet(fullXlsx.file);
+  const fullHeaders = full[0].map((c) => c.v);
+  assert.ok(fullHeaders.includes('SellerTIN') && fullHeaders.includes('TaxInvoiceNumber'), 'portal field names');
+  assert.ok(!fullHeaders.includes('Nomor Faktur'), 'no Indonesian labels in the full export');
+  assert.equal(full.length, 5);
+  console.log(`  ${fullXlsx.name}: ${fullHeaders.length} columns`);
 
   step('SPA navigation: the new page gets its own rows (fetch transport)');
   await page.getByRole('button', { name: 'Selesai' }).click();

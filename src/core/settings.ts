@@ -9,6 +9,8 @@ export interface Settings {
   pdfSource: PdfSource;
   pdfZip: boolean;
   rawFormat: 'json' | 'xlsx';
+  /** Excel only: `summary` = the columns most people need, `full` = every field the portal returns. */
+  rawColumns: 'summary' | 'full';
   rawDetails: boolean;
 }
 
@@ -17,6 +19,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pdfSource: 'selected',
   pdfZip: true,
   rawFormat: 'xlsx',
+  rawColumns: 'summary',
   rawDetails: false,
 };
 
@@ -29,6 +32,7 @@ export async function loadSettings(): Promise<Settings> {
     const stored = { ...DEFAULT_SETTINGS, ...(await settingsItem.getValue()) };
     // CSV export was removed; anyone who had picked it moves to Excel.
     if (stored.rawFormat !== 'json') stored.rawFormat = 'xlsx';
+    if (stored.rawColumns !== 'full') stored.rawColumns = 'summary';
     return stored;
   } catch {
     return { ...DEFAULT_SETTINGS };

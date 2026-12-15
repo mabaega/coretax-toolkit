@@ -336,12 +336,14 @@ export class ToolkitApp {
             onchange: (e: Event) => {
               const value = (e.target as HTMLSelectElement).value;
               this.updateSettings({ rawFormat: value === 'json' ? 'json' : 'xlsx' });
+              this.render(); // the column choice only exists for Excel
             },
           },
           h('option', { value: 'xlsx', selected: settings.rawFormat === 'xlsx' }, 'Excel (.xlsx), disarankan'),
           h('option', { value: 'json', selected: settings.rawFormat === 'json' }, 'JSON (untuk developer)'),
         ),
       ),
+      this.renderColumnChoice(page),
       page.detail
         ? h(
             'label',
@@ -368,6 +370,30 @@ export class ToolkitApp {
           icon([...ICONS.download], 16),
           'Unduh Data',
         ),
+      ),
+    );
+  }
+
+  /** Summary or full columns; Excel only, and only where the page's field names are known. */
+  private renderColumnChoice(page: PageDef): HTMLElement {
+    const { settings } = this.deps;
+    if (settings.rawFormat !== 'xlsx') return h('div');
+    if (!page.columns) {
+      return h('div', { class: 'ct-note' }, 'Ringkasan kolom belum tersedia untuk halaman ini; semua kolom diekspor.');
+    }
+    return h(
+      'div',
+      { class: 'ct-field' },
+      h('span', { class: 'ct-label' }, 'Kolom'),
+      h(
+        'select',
+        {
+          class: 'ct-select',
+          onchange: (e: Event) =>
+            this.updateSettings({ rawColumns: (e.target as HTMLSelectElement).value === 'full' ? 'full' : 'summary' }),
+        },
+        h('option', { value: 'summary', selected: settings.rawColumns === 'summary' }, 'Ringkas (yang umum dibutuhkan)'),
+        h('option', { value: 'full', selected: settings.rawColumns === 'full' }, 'Lengkap (semua kolom dari portal)'),
       ),
     );
   }
@@ -631,6 +657,7 @@ export class ToolkitApp {
         period,
         format: this.deps.settings.rawFormat,
         includeDetails: this.deps.settings.rawDetails && !!page.detail,
+        columns: this.deps.settings.rawColumns === 'summary' ? page.columns : undefined,
         delayMs: REQUEST_DELAY_MS.detail,
         signal,
         onProgress: (p) =>

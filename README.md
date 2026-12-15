@@ -31,6 +31,15 @@ One TypeScript codebase builds both the Chrome and the Firefox package.
   text, so values do not depend on the Windows regional settings (a CSV opened
   in Excel with an Indonesian locale can misread `1500.5`, which is why there
   is no CSV export). JSON is meant for developers.
+- Excel has two column sets. **Ringkas** (default) keeps the columns most people
+  need, with Indonesian labels, real dates, amounts with thousands separators
+  and tax rates as percentages. **Lengkap** exports every field under the
+  portal's own names. Ringkas columns are declared per page in `pages.ts`
+  (`columns`) and exist only for e-Faktur Pajak Masukan, the one page whose
+  field names have been checked against a real export; other pages export all
+  columns until their field names are confirmed.
+- Dates are read as written (`2025-01-14T00:00:00+07:00` is 14 January) and do
+  not shift with the computer's time zone.
 - Optional full detail document per e-Faktur (a second file, one row per
   transaction line).
 - Year and months come from the panel, not from the table's own period filter,

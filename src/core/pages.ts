@@ -1,5 +1,6 @@
 import { apiPath, CORETAX_ORIGIN, PORTAL_API_PREFIX, type Portal } from './endpoints';
 import { buildFilename } from './filename';
+import type { ColumnSpec } from './table';
 import type { CoreTaxRow, ListRequestBody } from './types';
 
 export { CORETAX_ORIGIN, type Portal };
@@ -61,11 +62,57 @@ export interface PageDef {
   pdf: PdfSpec;
   /** Per-document detail endpoint; only e-Faktur pages have one. */
   detail?: DetailSpec;
+  /**
+   * Columns of the "Ringkas" Excel export, for pages whose field names have
+   * been checked against a real export. Pages without it export every column.
+   */
+  columns?: { list: ColumnSpec[]; detail?: ColumnSpec[] };
 }
 
 // ---------------------------------------------------------------------------
 // e-Faktur (einvoiceportal)
 // ---------------------------------------------------------------------------
+
+/**
+ * "Ringkas" columns for e-Faktur Pajak Masukan. Field names come from a real
+ * export (list: `inputinvoice/list`; detail: `inputinvoice/view`, flattened to
+ * one row per transaction line, see `detailsToRows`).
+ */
+const INPUT_TAX_COLUMNS: NonNullable<PageDef['columns']> = {
+  list: [
+    { key: 'TaxInvoiceNumber', label: 'Nomor Faktur', width: 22 },
+    { key: 'TaxInvoiceDate', label: 'Tanggal Faktur', kind: 'date', width: 15 },
+    { key: 'TaxInvoicePeriod', label: 'Masa Pajak', kind: 'month', width: 12 },
+    { key: 'TaxInvoiceYear', label: 'Tahun Pajak', kind: 'int', width: 12 },
+    { key: 'SellerTIN', label: 'NPWP Penjual', width: 20 },
+    { key: 'SellerTaxpayerName', label: 'Nama Penjual', width: 36 },
+    { key: 'Reference', label: 'Referensi', width: 30 },
+    { key: 'SellingPrice', label: 'Harga Jual', kind: 'money', width: 18 },
+    { key: 'OtherTaxBase', label: 'DPP Nilai Lain', kind: 'money', width: 18 },
+    { key: 'VAT', label: 'PPN', kind: 'money', width: 16 },
+    { key: 'STLG', label: 'PPnBM', kind: 'money', width: 14 },
+    { key: 'TaxInvoiceStatus', label: 'Status', width: 12 },
+  ],
+  detail: [
+    { key: 'TaxInvoiceNumber', label: 'Nomor Faktur', width: 22 },
+    { key: 'TaxInvoiceDate', label: 'Tanggal Faktur', kind: 'date', width: 15 },
+    { key: 'SellerTIN', label: 'NPWP Penjual', width: 20 },
+    { key: 'SellerName', label: 'Nama Penjual', width: 36 },
+    { key: 'TransactionDocumentData_Reference', label: 'Referensi', width: 30 },
+    { key: 'RowIndex', label: 'No.', kind: 'index', width: 6 },
+    { key: 'Row_Type', label: 'Jenis', map: { GOODS: 'Barang', SERVICES: 'Jasa' }, width: 10 },
+    { key: 'Row_Code', label: 'Kode Barang/Jasa', width: 16 },
+    { key: 'Row_Name', label: 'Nama Barang/Jasa', width: 40 },
+    { key: 'Row_Quantity', label: 'Kuantitas', kind: 'number', width: 11 },
+    { key: 'Row_UnitPrice', label: 'Harga Satuan', kind: 'money', width: 18 },
+    { key: 'Row_Discount', label: 'Diskon', kind: 'money', width: 14 },
+    { key: 'Row_TotalPrice', label: 'Harga Jual', kind: 'money', width: 18 },
+    { key: 'Row_OtherTaxBase', label: 'DPP Nilai Lain', kind: 'money', width: 18 },
+    { key: 'Row_VATRate', label: 'Tarif PPN', kind: 'percent', width: 11 },
+    { key: 'Row_VAT', label: 'PPN', kind: 'money', width: 16 },
+    { key: 'Row_STLG', label: 'PPnBM', kind: 'money', width: 14 },
+  ],
+};
 
 type EInvoiceMenuType = 'Input' | 'InputReturn' | 'Outgoing' | 'OutgoingReturn';
 
@@ -82,6 +129,7 @@ interface EInvoiceOptions {
   pdfPrefix: string;
   exportPrefix: string;
   detailPath: string;
+  columns?: PageDef['columns'];
 }
 
 function einvoicePage(o: EInvoiceOptions): PageDef {
@@ -95,6 +143,7 @@ function einvoicePage(o: EInvoiceOptions): PageDef {
     keyField: o.keyField,
     keyColumnIndex: o.keyColumnIndex,
     exportPrefix: o.exportPrefix,
+    columns: o.columns,
     pdf: {
       endpoint: `${EINVOICE_API}/DownloadInvoice/download-invoice-document`,
       dgtCode: 'yAQAAA==',
@@ -178,6 +227,7 @@ export const PAGES: readonly PageDef[] = [
     pdfPrefix: 'InputTaxInvoice',
     exportPrefix: 'InputTax',
     detailPath: 'inputinvoice/view',
+    columns: INPUT_TAX_COLUMNS,
   }),
   einvoicePage({
     id: 'input-return',
