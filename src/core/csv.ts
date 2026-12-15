@@ -46,16 +46,18 @@ function looksLikeIdentifier(value: unknown): boolean {
   return typeof value === 'number' && Number.isInteger(value) && Math.abs(value) >= 1e12;
 }
 
+/** Columns whose numeric-looking values are identifiers and must stay text. */
+const isIdentifierColumn = (key: string): boolean =>
+  key.includes('tin') || key.includes('number') || key.includes('place') || key.includes('code') ||
+  key.includes('reference') || key.includes('npwp');
+
 function formatValue(header: string, value: unknown): string {
   if (value === null || value === undefined) return '';
   const key = header.toLowerCase();
 
   if (key.includes('date')) return toDateString(value);
 
-  if (
-    key.includes('tin') || key.includes('number') || key.includes('place') || key.includes('code') ||
-    key.includes('reference') || key.includes('npwp')
-  ) {
+  if (isIdentifierColumn(key)) {
     return isNumericLike(value) ? `'${String(value)}` : String(value);
   }
 
@@ -107,6 +109,11 @@ function toCell(header: string, raw: unknown): Cell {
     const p = dateParts(raw);
     // Unparseable text (e.g. "n/a") stays text rather than becoming a wrong date.
     return p ? { date: excelSerial(p.y, p.m, p.d) } : raw;
+  }
+  // The portal sends years as strings ("2025"); they are quantities, not identifiers.
+  const lower = header.toLowerCase();
+  if (typeof raw === 'string' && lower.includes('year') && !isIdentifierColumn(lower) && /^\d{1,4}$/.test(raw)) {
+    return Number(raw);
   }
   // Only strings are ever dates. A column name that merely contains "date"
   // ("IsValidated", "UpdatedCount") must not turn a boolean or number into 1970-01-01.

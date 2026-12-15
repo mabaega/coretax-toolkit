@@ -27,6 +27,11 @@ describe('listToTable', () => {
     expect(t.rows).toEqual([['n/a'], [{ date: excelSerial(2025, 12, 31) }]]);
   });
 
+  it('turns year strings into numbers, but only in year columns', () => {
+    const t = listToTable([{ TaxInvoiceYear: '2025', FiscalYear: 2025, YearCode: '2025', Name: '2025', YearNote: 'FY2025' }]);
+    expect(t.rows[0]).toEqual([2025, 2025, '2025', '2025', 'FY2025']);
+  });
+
   it('ignores non-string values in a column whose name merely contains "date"', () => {
     const t = listToTable([{ UpdatedCount: 12, IsValidated: true }]);
     expect(t.rows[0]).toEqual([12, 'TRUE']);
