@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { detailsToTable, listToTable } from '@/core/csv';
-import { columnName, tableToXlsx } from '@/core/xlsx';
+import { columnName, stripInvalidXml, tableToXlsx } from '@/core/xlsx';
 
 const sheetOf = (bytes: Uint8Array): string => strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml'] as Uint8Array);
 
@@ -45,6 +45,10 @@ describe('tableToXlsx', () => {
     const xml = sheetOf(tableToXlsx({ headers: ['H'], rows: [['a<b>&"c"\u0001']] }));
     expect(xml).toContain('a&lt;b&gt;&amp;&quot;c&quot;');
     expect(xml).not.toContain('\u0001');
+  });
+
+  it('strips the noncharacters XML forbids', () => {
+    expect(stripInvalidXml(`a${String.fromCharCode(0xfffe)}b${String.fromCharCode(0xffff)}c\u0001d`)).toBe('abcd');
   });
 
   it('produces well-formed XML in every part', () => {

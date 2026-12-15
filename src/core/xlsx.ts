@@ -15,13 +15,30 @@ const MAX_ROWS = 1_048_575; // Excel's 1,048,576 minus the header row
 const MAX_COLS = 16_384;
 const MAX_CELL_CHARS = 32_767;
 
-// XML 1.0 forbids most control characters, even escaped.
-// eslint-disable-next-line no-control-regex
-const INVALID_XML = /[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g;
+/**
+ * Remove what XML 1.0 forbids: control characters other than tab, LF and CR,
+ * plus the noncharacters U+FFFE and U+FFFF.
+ *
+ * Deliberately numeric comparisons, not a regex or a string: any literal
+ * containing those two noncharacters (even `String.fromCharCode(0xfffe)`,
+ * which the minifier folds) ends up as raw characters in the bundle, and
+ * Chrome then refuses to load the script ("isn't UTF-8 encoded").
+ */
+export function stripInvalidXml(s: string): string {
+  let out = '';
+  let from = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if ((c < 0x20 && c !== 0x09 && c !== 0x0a && c !== 0x0d) || c === 0xfffe || c === 0xffff) {
+      out += s.slice(from, i);
+      from = i + 1;
+    }
+  }
+  return out + s.slice(from);
+}
 
 const escapeXml = (s: string): string =>
-  s
-    .replace(INVALID_XML, '')
+  stripInvalidXml(s)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
