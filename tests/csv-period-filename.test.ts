@@ -16,6 +16,21 @@ describe('csv', () => {
     expect(escapeCell('SellerTIN', 'ABC')).toBe('"ABC"');
   });
 
+  it('keeps long identifiers as text whatever the column is called', () => {
+    expect(escapeCell('Reference', 123456789012345)).toBe(`"'123456789012345"`);
+    expect(escapeCell('Reference', 'REF-1')).toBe('"REF-1"');
+    expect(escapeCell('SomethingElse', '123456789012')).toBe(`"'123456789012"`);
+    expect(escapeCell('SomethingElse', '0012')).toBe(`"'0012"`);
+    expect(escapeCell('SomethingElse', 1234567890123)).toBe(`"'1234567890123"`);
+  });
+
+  it('leaves ordinary amounts as numbers', () => {
+    expect(escapeCell('TaxBase', 1500000)).toBe('1500000');
+    expect(escapeCell('TaxBase', 99999999999)).toBe('99999999999');
+    expect(escapeCell('Rate', 0)).toBe('0');
+    expect(escapeCell('TaxBase', '1500000')).toBe('"1500000"');
+  });
+
   it('normalises date columns', () => {
     expect(escapeCell('TaxInvoiceDate', '2025-03-07T10:00:00')).toBe('"2025-03-07"');
     expect(escapeCell('TaxInvoiceDate', 'n/a')).toBe('"n/a"');

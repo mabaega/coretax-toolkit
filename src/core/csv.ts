@@ -24,15 +24,33 @@ function toDateString(value: unknown): string {
   return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
+/**
+ * Values that are identifiers in practice, whatever the column is called:
+ * a digit string with a leading zero (would lose it) or 12+ digits (Excel
+ * shows 1.23E+12 and drops everything past the 15th digit), or an integer of
+ * 13+ digits. Real amounts never get this long, so they stay numbers.
+ */
+function looksLikeIdentifier(value: unknown): boolean {
+  if (typeof value === 'string') {
+    return /^\d+$/.test(value) && (value.length >= 12 || (value.length > 1 && value.startsWith('0')));
+  }
+  return typeof value === 'number' && Number.isInteger(value) && Math.abs(value) >= 1e12;
+}
+
 function formatValue(header: string, value: unknown): string {
   if (value === null || value === undefined) return '';
   const key = header.toLowerCase();
 
   if (key.includes('date')) return toDateString(value);
 
-  if (key.includes('tin') || key.includes('number') || key.includes('place') || key.includes('code')) {
+  if (
+    key.includes('tin') || key.includes('number') || key.includes('place') || key.includes('code') ||
+    key.includes('reference') || key.includes('npwp')
+  ) {
     return isNumericLike(value) ? `'${String(value)}` : String(value);
   }
+
+  if (looksLikeIdentifier(value)) return `'${String(value)}`;
 
   if (typeof value === 'boolean') return value ? 'TRUE' : 'FALSE';
   if (typeof value === 'object') return JSON.stringify(value);
