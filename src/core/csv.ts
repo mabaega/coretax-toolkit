@@ -16,12 +16,21 @@ type Row = Record<string, unknown>;
 const isNumericLike = (v: unknown): boolean =>
   v !== '' && !Array.isArray(v) && typeof v !== 'boolean' && v !== null && !Number.isNaN(Number(v));
 
-function toDateString(value: unknown): string {
+function dateParts(value: unknown): { y: number; m: number; d: number } | null {
   const d = new Date(value as string);
-  if (Number.isNaN(d.getTime())) return String(value);
-  const mm = String(d.getMonth() + 1).padStart(2, '0');
-  const dd = String(d.getDate()).padStart(2, '0');
-  return `${d.getFullYear()}-${mm}-${dd}`;
+  if (Number.isNaN(d.getTime())) return null;
+  return { y: d.getFullYear(), m: d.getMonth() + 1, d: d.getDate() };
+}
+
+function toDateString(value: unknown): string {
+  const p = dateParts(value);
+  if (!p) return String(value);
+  return `${p.y}-${String(p.m).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+}
+
+/** Excel serial number of a calendar day (days since 1899-12-30, whole days). */
+export function excelSerial(y: number, m: number, d: number): number {
+  return Date.UTC(y, m - 1, d) / 86_400_000 + 25_569;
 }
 
 /**
@@ -72,8 +81,13 @@ function collectHeaders(rows: Row[]): string[] {
   return [...headers];
 }
 
-/** A typed spreadsheet cell: numbers stay numbers, everything else is text. */
-export type Cell = number | string;
+/** A calendar day, written as a real Excel date (serial number + date format). */
+export interface DateCell {
+  date: number;
+}
+
+/** A typed spreadsheet cell: numbers stay numbers, dates stay dates, everything else is text. */
+export type Cell = number | string | DateCell;
 
 export interface Table {
   headers: string[];
@@ -89,9 +103,16 @@ export interface Table {
 function toCell(header: string, raw: unknown): Cell {
   if (raw === null || raw === undefined) return '';
   if (header.toLowerCase().includes('index')) return typeof raw === 'number' ? raw : String(raw);
-  if (typeof raw === 'number' && Number.isFinite(raw) && !header.toLowerCase().includes('date')) {
-    return looksLikeIdentifier(raw) ? String(raw) : raw;
+  if (typeof raw === 'string' && header.toLowerCase().includes('date')) {
+    const p = dateParts(raw);
+    // Unparseable text (e.g. "n/a") stays text rather than becoming a wrong date.
+    return p ? { date: excelSerial(p.y, p.m, p.d) } : raw;
   }
+  // Only strings are ever dates. A column name that merely contains "date"
+  // ("IsValidated", "UpdatedCount") must not turn a boolean or number into 1970-01-01.
+  if (typeof raw === 'number' && Number.isFinite(raw)) return looksLikeIdentifier(raw) ? String(raw) : raw;
+  if (typeof raw === 'boolean') return raw ? 'TRUE' : 'FALSE';
+  if (typeof raw === 'object') return JSON.stringify(raw);
   const text = formatValue(header, raw);
   // Drop only the marker formatValue itself added, never a quote in the data.
   return text === `'${String(raw)}` ? String(raw) : text;

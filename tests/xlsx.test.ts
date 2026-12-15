@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { detailsToTable, listToTable } from '@/core/csv';
+import { detailsToTable, excelSerial, listToTable } from '@/core/csv';
 import { columnName, stripInvalidXml, tableToXlsx } from '@/core/xlsx';
 
 const sheetOf = (bytes: Uint8Array): string => strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml'] as Uint8Array);
@@ -16,7 +16,20 @@ describe('listToTable', () => {
 
   it('normalises dates, renders booleans and nulls, and keeps index columns numeric', () => {
     const t = listToTable([{ TaxInvoiceDate: '2025-03-07T10:00:00', IsActive: true, Note: null, RowIndex: 3 }]);
-    expect(t.rows[0]).toEqual(['2025-03-07', 'TRUE', '', 3]);
+    expect(t.rows[0]).toEqual([{ date: 45723 }, 'TRUE', '', 3]);
+  });
+
+  it('writes dates as real Excel dates and leaves unparseable text alone', () => {
+    expect(excelSerial(1900, 3, 1)).toBe(61);
+    expect(excelSerial(2025, 3, 7)).toBe(45723);
+    expect(excelSerial(2024, 2, 29)).toBe(45351);
+    const t = listToTable([{ TaxInvoiceDate: 'n/a' }, { TaxInvoiceDate: '2025-12-31T23:59:59' }]);
+    expect(t.rows).toEqual([['n/a'], [{ date: excelSerial(2025, 12, 31) }]]);
+  });
+
+  it('ignores non-string values in a column whose name merely contains "date"', () => {
+    const t = listToTable([{ UpdatedCount: 12, IsValidated: true }]);
+    expect(t.rows[0]).toEqual([12, 'TRUE']);
   });
 
   it('does not strip a quote that is part of the data', () => {
@@ -39,6 +52,12 @@ describe('tableToXlsx', () => {
     expect(xml).toContain('<c r="B2"><v>1500.5</v></c>');
     expect(xml).toContain('<c r="A2" t="inlineStr"><is><t xml:space="preserve">0012</t></is></c>');
     expect(xml).toContain('<autoFilter ref="A1:B2"/>');
+  });
+
+  it('writes a date cell with the ISO date style', () => {
+    const files = unzipSync(tableToXlsx({ headers: ['D'], rows: [[{ date: 45723 }]] }));
+    expect(strFromU8(files['xl/worksheets/sheet1.xml'] as Uint8Array)).toContain('<c r="A2" s="2"><v>45723</v></c>');
+    expect(strFromU8(files['xl/styles.xml'] as Uint8Array)).toContain('formatCode="yyyy\\-mm\\-dd"');
   });
 
   it('escapes markup and drops characters XML forbids', () => {

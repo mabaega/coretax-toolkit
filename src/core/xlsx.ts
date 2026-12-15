@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import type { Table } from './csv';
+import type { Cell, Table } from './csv';
 
 /**
  * Minimal XLSX writer (one sheet, bold frozen header row, auto-filter).
@@ -56,7 +56,11 @@ export function columnName(index: number): string {
   return name;
 }
 
-function cell(ref: string, value: number | string, style = 0): string {
+const STYLE_HEADER = 1;
+const STYLE_DATE = 2;
+
+function cell(ref: string, value: Cell, style = 0): string {
+  if (typeof value === 'object') return `<c r="${ref}" s="${STYLE_DATE}"><v>${value.date}</v></c>`;
   const s = style ? ` s="${style}"` : '';
   if (typeof value === 'number') return `<c r="${ref}"${s}><v>${value}</v></c>`;
   const text = escapeXml(value.length > MAX_CELL_CHARS ? value.slice(0, MAX_CELL_CHARS) : value);
@@ -71,7 +75,7 @@ function sheetXml(table: Table): string {
   const { headers, rows } = table;
   const rowXml: string[] = [];
   if (headers.length > 0) {
-    rowXml.push(`<row r="1">${headers.map((h, c) => cell(`${columnName(c)}1`, h, 1)).join('')}</row>`);
+    rowXml.push(`<row r="1">${headers.map((h, c) => cell(`${columnName(c)}1`, h, STYLE_HEADER)).join('')}</row>`);
   }
   rows.forEach((row, r) => {
     const n = r + 2;
@@ -90,12 +94,15 @@ function sheetXml(table: Table): string {
 
 const STYLES =
   `${XML}<styleSheet xmlns="${NS}">` +
+  // A fixed ISO-style format code: it displays the same under any regional setting.
+  '<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy\\-mm\\-dd"/></numFmts>' +
   '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
   '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
-  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+  '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';
 
