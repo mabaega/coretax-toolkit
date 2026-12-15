@@ -26,11 +26,12 @@ One TypeScript codebase builds both the Chrome and the Firefox package.
   session expires midway, the files already fetched are still saved.
 
 **Raw data export**
-- List of all records for a year and month range, as Excel (.xlsx, the default), CSV or JSON.
-  XLSX stores numbers as real numbers and identifiers as text, so decimals do not
-  depend on the Windows regional settings (a CSV opened in Excel with an
-  Indonesian locale can misread `1500.5`). Use CSV only for importing into other tools.
-- Optional full detail document per e-Faktur (a second file, one CSV row per
+- List of all records for a year and month range, as Excel (.xlsx, the default) or JSON.
+  XLSX stores numbers as real numbers, dates as real dates and identifiers as
+  text, so values do not depend on the Windows regional settings (a CSV opened
+  in Excel with an Indonesian locale can misread `1500.5`, which is why there
+  is no CSV export). JSON is meant for developers.
+- Optional full detail document per e-Faktur (a second file, one row per
   transaction line).
 - Year and months come from the panel, not from the table's own period filter,
   so a table showing only two months still exports the whole year.
@@ -101,7 +102,7 @@ minifies the TypeScript in `src/`; nothing else is generated.
 | `src/core/session.ts` | Captured token and list responses, looked up per page. |
 | `src/core/api.ts`, `queue.ts` | HTTP client and sequential job runner. |
 | `src/core/selection.ts` | Reads ticked rows from the PrimeNG table DOM. |
-| `src/core/csv.ts`, `period.ts`, `filename.ts`, `save.ts` | Pure helpers (unit tested). |
+| `src/core/table.ts`, `xlsx.ts`, `period.ts`, `filename.ts`, `save.ts` | Pure helpers (unit tested). |
 | `src/features/` | PDF and raw-export flows, independent of the UI. |
 | `src/ui/` | Floating button + panel, rendered in a shadow root. |
 | `e2e/` | Playwright smoke test with a fake CoreTax portal. |
@@ -131,14 +132,15 @@ minifies the TypeScript in `src/`; nothing else is generated.
 Intentional fixes:
 - BP26 PDFs are named `M_01-DOC003_Ebupot_2126_BP26_<number>.pdf`. Previously
   the prefix was empty because of a duplicated `case "ebupotbp21"`.
-- CSV files start with a UTF-8 BOM, so Excel displays names with non-ASCII
-  characters correctly.
+- The CSV export of the legacy raw-data extension was replaced by XLSX (see
+  above): a CSV cannot carry types, so Excel misreads decimals, dates and long
+  identifiers depending on the regional settings.
 - The tax-year upper bound follows the calendar (current year + 1) instead of
   a hard-coded 2030.
 - Raw export saves partial detail results instead of discarding them on cancel.
 
-PDF file names, CSV column layout and raw-export file names are otherwise
-unchanged.
+PDF file names and raw-export file names (now ending in `.xlsx` or `.json`) are
+otherwise unchanged. Column names in the raw export are the portal's own.
 
 ## Release notes for the stores
 

@@ -21,12 +21,8 @@ export function saveBlob(blob: Blob, filename: string): void {
   setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
-/** UTF-8 BOM so Excel opens Indonesian names/addresses with the right encoding. */
-const BOM = '﻿';
-
-export function saveText(content: string, filename: string, mime: 'application/json' | 'text/csv'): void {
-  const text = mime === 'text/csv' ? BOM + content : content;
-  saveBlob(new Blob([text], { type: `${mime};charset=utf-8` }), filename);
+export function saveJson(content: string, filename: string): void {
+  saveBlob(new Blob([content], { type: 'application/json;charset=utf-8' }), filename);
 }
 
 export function saveXlsx(bytes: Uint8Array, filename: string): void {

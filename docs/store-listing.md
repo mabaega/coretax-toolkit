@@ -9,7 +9,7 @@ CoreTax Toolkit
 
 ## Short description (max 132 chars, Chrome)
 
-Unduh PDF massal dan ekspor data e-Faktur & e-Bupot dari CoreTax DJP ke ZIP, CSV, atau JSON.
+Unduh PDF massal dan ekspor data e-Faktur & e-Bupot dari CoreTax DJP ke ZIP atau Excel.
 
 ## Full description
 
@@ -23,7 +23,7 @@ UNDUH PDF
 • Laporan dokumen yang gagal, bisa dibatalkan kapan saja; file yang sudah terunduh tetap tersimpan.
 
 DATA MENTAH
-• Daftar semua dokumen untuk tahun dan rentang bulan pilihan, sebagai Excel (.xlsx, angka dan desimal tampil benar di Excel versi Indonesia), CSV, atau JSON.
+• Daftar semua dokumen untuk tahun dan rentang bulan pilihan, sebagai Excel (.xlsx; angka, desimal, dan tanggal tampil benar di Excel versi Indonesia) atau JSON untuk developer.
 • Opsional: dokumen detail lengkap tiap e-Faktur, satu baris per transaksi.
 
 Halaman yang didukung: Pajak Masukan, Retur Pajak Masukan, Pajak Keluaran, Retur Pajak Keluaran, dan e-Bupot (BPU, BPNR, BP21, BP26, SP, CY).
@@ -60,7 +60,7 @@ Productivity
 ## Screenshots to capture (1280x800)
 
 1. The panel open on Pajak Masukan, "Unduh PDF" tab, period source selected.
-2. The "Data Mentah" tab with a period and CSV format.
+2. The "Data Mentah" tab with a period and Excel format.
 3. A finished result card ("Unduhan selesai").
 
 Mask taxpayer names, NPWP and invoice numbers before uploading.

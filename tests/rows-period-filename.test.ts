@@ -1,56 +1,11 @@
 import { unzipSync, strFromU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { detailsToCsv, detailsToRows, escapeCell, listToCsv } from '@/core/csv';
+import { detailsToRows } from '@/core/table';
 import { dedupeFilenames, sanitizePart } from '@/core/filename';
 import { buildPeriodListRequest, periodCode, validatePeriod } from '@/core/period';
 import { buildZip } from '@/core/save';
 
-describe('csv', () => {
-  it('quotes headers and text, leaves plain numbers bare', () => {
-    expect(listToCsv([{ Name: 'PT "A", Tbk', Amount: 1500 }])).toBe('"Name","Amount"\n"PT ""A"", Tbk",1500');
-  });
-
-  it('protects numeric identifiers from Excel number conversion', () => {
-    expect(escapeCell('SellerTIN', '0012345678901234')).toBe(`"'0012345678901234"`);
-    expect(escapeCell('TaxInvoiceNumber', 4002500000001)).toBe(`"'4002500000001"`);
-    expect(escapeCell('SellerTIN', 'ABC')).toBe('"ABC"');
-  });
-
-  it('keeps long identifiers as text whatever the column is called', () => {
-    expect(escapeCell('Reference', 123456789012345)).toBe(`"'123456789012345"`);
-    expect(escapeCell('Reference', 'REF-1')).toBe('"REF-1"');
-    expect(escapeCell('SomethingElse', '123456789012')).toBe(`"'123456789012"`);
-    expect(escapeCell('SomethingElse', '0012')).toBe(`"'0012"`);
-    expect(escapeCell('SomethingElse', 1234567890123)).toBe(`"'1234567890123"`);
-  });
-
-  it('leaves ordinary amounts as numbers', () => {
-    expect(escapeCell('TaxBase', 1500000)).toBe('1500000');
-    expect(escapeCell('TaxBase', 99999999999)).toBe('99999999999');
-    expect(escapeCell('Rate', 0)).toBe('0');
-    expect(escapeCell('TaxBase', '1500000')).toBe('"1500000"');
-  });
-
-  it('normalises date columns', () => {
-    expect(escapeCell('TaxInvoiceDate', '2025-03-07T10:00:00')).toBe('"2025-03-07"');
-    expect(escapeCell('TaxInvoiceDate', 'n/a')).toBe('"n/a"');
-  });
-
-  it('leaves index columns unquoted and renders booleans', () => {
-    expect(escapeCell('RowIndex', 3)).toBe('3');
-    expect(escapeCell('IsActive', true)).toBe('"TRUE"');
-    expect(escapeCell('Anything', null)).toBe('""');
-  });
-
-  it('unions headers across rows', () => {
-    expect(listToCsv([{ a: 'x' }, { b: 'y' }])).toBe('"a","b"\n"x",""\n"","y"');
-  });
-
-  it('returns empty string for no rows', () => {
-    expect(listToCsv([])).toBe('');
-    expect(detailsToCsv([])).toBe('');
-  });
-
+describe('detail rows', () => {
   it('expands detail documents to one row per transaction line', () => {
     const doc = {
       Payload: {

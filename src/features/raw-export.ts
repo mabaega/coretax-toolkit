@@ -1,15 +1,15 @@
 import type { CoreTaxApi } from '@/core/api';
-import { detailsToCsv, detailsToTable, listToCsv, listToTable } from '@/core/csv';
+import { detailsToTable, listToTable } from '@/core/table';
 import { tableToXlsx } from '@/core/xlsx';
 import { fileTimestamp } from '@/core/filename';
 import type { PageDef } from '@/core/pages';
 import { buildPeriodListRequest } from '@/core/period';
 import { runQueue, type QueueFailure } from '@/core/queue';
-import { saveText, saveXlsx } from '@/core/save';
+import { saveJson, saveXlsx } from '@/core/save';
 import type { ListCapture } from '@/core/session';
 import type { CoreTaxRow, PeriodFilter } from '@/core/types';
 
-export type RawFormat = 'json' | 'csv' | 'xlsx';
+export type RawFormat = 'json' | 'xlsx';
 
 export interface RawProgress {
   phase: 'list' | 'details';
@@ -63,9 +63,8 @@ function save(data: unknown[], name: string, format: RawFormat, kind: 'list' | '
     saveXlsx(bytes, name);
     return { name, records: data.length, sizeKb: Math.max(1, Math.round(bytes.byteLength / 1024)) };
   }
-  const content =
-    format === 'json' ? JSON.stringify(data, null, 2) : kind === 'list' ? listToCsv(data as Record<string, unknown>[]) : detailsToCsv(data);
-  saveText(content, name, format === 'json' ? 'application/json' : 'text/csv');
+  const content = JSON.stringify(data, null, 2);
+  saveJson(content, name);
   return { name, records: data.length, sizeKb: Math.max(1, Math.round(new Blob([content]).size / 1024)) };
 }
 

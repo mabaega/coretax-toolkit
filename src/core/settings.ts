@@ -8,7 +8,7 @@ export interface Settings {
   tab: ToolTab;
   pdfSource: PdfSource;
   pdfZip: boolean;
-  rawFormat: 'json' | 'csv' | 'xlsx';
+  rawFormat: 'json' | 'xlsx';
   rawDetails: boolean;
 }
 
@@ -26,7 +26,10 @@ const settingsItem = storage.defineItem<Settings>('local:settings', {
 
 export async function loadSettings(): Promise<Settings> {
   try {
-    return { ...DEFAULT_SETTINGS, ...(await settingsItem.getValue()) };
+    const stored = { ...DEFAULT_SETTINGS, ...(await settingsItem.getValue()) };
+    // CSV export was removed; anyone who had picked it moves to Excel.
+    if (stored.rawFormat !== 'json') stored.rawFormat = 'xlsx';
+    return stored;
   } catch {
     return { ...DEFAULT_SETTINGS };
   }

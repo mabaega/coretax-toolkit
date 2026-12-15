@@ -16,7 +16,7 @@ export default defineConfig({
   manifest: ({ browser }) => ({
     name: 'CoreTax Toolkit',
     description:
-      'Unduh PDF massal dan ekspor data mentah (JSON/CSV) e-Faktur & e-Bupot dari portal CoreTax DJP.',
+      'Unduh PDF massal dan ekspor data mentah (Excel/JSON) e-Faktur & e-Bupot dari portal CoreTax DJP.',
     // `storage` only remembers the user's last-used options; it carries no tax data.
     permissions: ['storage'],
     host_permissions: ['https://coretaxdjp.pajak.go.id/*'],

@@ -18,6 +18,31 @@ const extensionPath = resolve('.output/chrome-mv3');
 const workDir = mkdtempSync(join(tmpdir(), 'coretax-e2e-'));
 const screenshots = process.env.SCREENSHOT_DIR ?? workDir;
 
+/**
+ * Minimal XLSX reader for the e2e test: rows of { t: 's' | 'n' | 'date', v }.
+ * Cells with the date style (s="2") are reported as dates.
+ */
+function readSheet(file) {
+  const xml = strFromU8(unzipSync(readFileSync(file))['xl/worksheets/sheet1.xml']);
+  const rows = [];
+  for (const row of xml.matchAll(/<row [^>]*>(.*?)<\/row>/gs)) {
+    const cells = [];
+    for (const c of row[1].matchAll(/<c ([^>]*?)(?:\/>|>(.*?)<\/c>)/gs)) {
+      const attrs = c[1];
+      const body = c[2] ?? '';
+      if (/t="inlineStr"/.test(attrs)) {
+        const text = body.match(/<t[^>]*>(.*?)<\/t>/s)?.[1] ?? '';
+        cells.push({ t: 's', v: text.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&') });
+      } else {
+        const v = Number(body.match(/<v>(.*?)<\/v>/s)?.[1]);
+        cells.push({ t: /s="2"/.test(attrs) ? 'date' : 'n', v });
+      }
+    }
+    rows.push(cells);
+  }
+  return rows;
+}
+
 const context = await chromium.launchPersistentContext(join(workDir, 'profile'), {
   headless: process.env.HEADED ? false : true,
   executablePath: process.env.CHROMIUM_PATH || undefined,
@@ -108,17 +133,17 @@ try {
   await page.screenshot({ path: join(screenshots, 'e2e-2-partial.png') });
   console.log(`  saved ${loose.length}, failure for ${BROKEN_INVOICE} reported`);
 
-  step('Raw data: CSV list + details for a period');
+  step('Raw data: Excel list + details for a period');
   await page.getByRole('button', { name: 'Selesai' }).click();
   await page.getByRole('tab', { name: 'Data Mentah' }).click();
   await page.locator('.ct-body select').nth(0).selectOption('3');
   await page.locator('.ct-body select').nth(1).selectOption('4');
   await page.locator('.ct-body input[type="number"]').fill('2025');
-  await page.locator('.ct-body select').nth(2).selectOption('csv');
+  await page.locator('.ct-body select').nth(2).selectOption('xlsx');
   await page.getByText('Sertakan detail per faktur').click();
   await page.getByRole('button', { name: 'Unduh Data' }).click();
   await page.getByText('Data berhasil diunduh').waitFor({ timeout: 30_000 });
-  const [listCsv, detailCsv] = await nextDownloads(2);
+  const [listXlsx, detailXlsx] = await nextDownloads(2);
 
   const periodCall = log.filter((l) => l.path.endsWith('/inputinvoice/list')).at(-1);
   assert.equal(periodCall.body.Rows, 0);
@@ -128,21 +153,22 @@ try {
     ['TaxInvoicePeriod', ['TD.00703', 'TD.00704']],
   ]);
 
-  assert.match(listCsv.name, /^coretax_InputTax_2025_3_4_.*\.csv$/);
-  assert.match(detailCsv.name, /^coretax_InputTax-details_2025_3_4_.*\.csv$/);
-  const listContent = readFileSync(listCsv.file, 'utf8');
-  assert.equal(listContent.charCodeAt(0), 0xfeff, 'CSV starts with a UTF-8 BOM');
-  const lines = listContent.slice(1).split('\n');
-  assert.equal(lines.length, 5, 'header + 4 period rows');
-  assert.match(lines[1], /"'0012345678901234"/, 'TIN kept as text');
-  assert.match(lines[1], /"PT Penjual ""1"", Tbk"/, 'quotes escaped');
-  assert.match(lines[1], /"2025-03-07"/, 'date normalised');
-  const detailLines = readFileSync(detailCsv.file, 'utf8').slice(1).split('\n');
-  assert.equal(detailLines.length, 1 + 4 * 2, 'one row per transaction line');
+  assert.match(listXlsx.name, /^coretax_InputTax_2025_3_4_.*\.xlsx$/);
+  assert.match(detailXlsx.name, /^coretax_InputTax-details_2025_3_4_.*\.xlsx$/);
+  const list = readSheet(listXlsx.file);
+  assert.equal(list.length, 5, 'header + 4 period rows');
+  const col = (rows, name) => rows[0].findIndex((c) => c.v === name);
+  const first = list[1];
+  assert.deepEqual(first[col(list, 'SellerTIN')], { t: 's', v: '0012345678901234' }, 'TIN kept as text');
+  assert.deepEqual(first[col(list, 'SellerName')], { t: 's', v: 'PT Penjual "1", Tbk' }, 'quotes and markup intact');
+  assert.equal(first[col(list, 'TaxInvoiceDate')].t, 'date', 'date is a real Excel date');
+  assert.equal(first[col(list, 'TaxInvoiceDate')].v, 45723, '2025-03-07 as an Excel serial');
+  const detail = readSheet(detailXlsx.file);
+  assert.equal(detail.length, 1 + 4 * 2, 'one row per transaction line');
   const detailCall = log.find((l) => l.path.endsWith('/inputinvoice/view'));
   assert.deepEqual(detailCall.body, { RecordIdentifier: 'rec-1', TaxpayerAggregateIdentifier: 'tp-1', EinvoiceVATStatus: 'VAT_VAT' });
   await page.screenshot({ path: join(screenshots, 'e2e-3-raw.png') });
-  console.log(`  ${listCsv.name} (${lines.length - 1} rows), ${detailCsv.name} (${detailLines.length - 1} rows)`);
+  console.log(`  ${listXlsx.name} (${list.length - 1} rows), ${detailXlsx.name} (${detail.length - 1} rows)`);
 
   step('SPA navigation: the new page gets its own rows (fetch transport)');
   await page.getByRole('button', { name: 'Selesai' }).click();

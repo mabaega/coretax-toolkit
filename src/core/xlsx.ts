@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate';
-import type { Cell, Table } from './csv';
+import type { Cell, Table } from './table';
 
 /**
  * Minimal XLSX writer (one sheet, bold frozen header row, auto-filter).
@@ -132,10 +132,10 @@ const WORKBOOK_RELS =
 
 export function tableToXlsx(table: Table): Uint8Array {
   if (table.rows.length > MAX_ROWS) {
-    throw new Error('Terlalu banyak baris untuk satu sheet Excel. Gunakan format CSV atau JSON.');
+    throw new Error('Terlalu banyak baris untuk satu sheet Excel. Gunakan format JSON.');
   }
   if (table.headers.length > MAX_COLS) {
-    throw new Error('Terlalu banyak kolom untuk satu sheet Excel. Gunakan format CSV atau JSON.');
+    throw new Error('Terlalu banyak kolom untuk satu sheet Excel. Gunakan format JSON.');
   }
   return zipSync({
     '[Content_Types].xml': strToU8(CONTENT_TYPES),

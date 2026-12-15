@@ -16,7 +16,7 @@ Ekstensi bekerja hanya di halaman `https://coretaxdjp.pajak.go.id/*`. Saat Anda 
 - Tidak ada data yang dikirim ke pengembang atau server pihak ketiga mana pun. Satu-satunya server yang dihubungi adalah `coretaxdjp.pajak.go.id`.
 - Tidak ada analitik, pelacakan, iklan, atau kode yang diunduh dari luar paket ekstensi.
 - Token sesi hanya disimpan di memori halaman selama tab terbuka dan tidak ditulis ke penyimpanan.
-- Data pajak tidak disimpan oleh ekstensi. File PDF, ZIP, CSV, dan JSON hasil unduhan disimpan ke komputer Anda lewat fitur unduh browser.
+- Data pajak tidak disimpan oleh ekstensi. File PDF, ZIP, Excel (.xlsx), dan JSON hasil unduhan disimpan ke komputer Anda lewat fitur unduh browser.
 
 ## Penyimpanan lokal
 

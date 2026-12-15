@@ -1,6 +1,6 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { detailsToTable, excelSerial, listToTable } from '@/core/csv';
+import { detailsToTable, excelSerial, listToTable } from '@/core/table';
 import { columnName, stripInvalidXml, tableToXlsx } from '@/core/xlsx';
 
 const sheetOf = (bytes: Uint8Array): string => strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml'] as Uint8Array);
@@ -39,6 +39,10 @@ describe('listToTable', () => {
 
   it('does not strip a quote that is part of the data', () => {
     expect(listToTable([{ Name: "'quoted" }]).rows[0]).toEqual(["'quoted"]);
+  });
+
+  it('unions headers across rows', () => {
+    expect(listToTable([{ a: 'x' }, { b: 'y' }])).toEqual({ headers: ['a', 'b'], rows: [['x', ''], ['', 'y']] });
   });
 
   it('is empty for no rows', () => {
