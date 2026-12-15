@@ -8,7 +8,7 @@ export interface Settings {
   tab: ToolTab;
   pdfSource: PdfSource;
   pdfZip: boolean;
-  rawFormat: 'json' | 'csv';
+  rawFormat: 'json' | 'csv' | 'xlsx';
   rawDetails: boolean;
 }
 
@@ -16,7 +16,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tab: 'pdf',
   pdfSource: 'selected',
   pdfZip: true,
-  rawFormat: 'csv',
+  rawFormat: 'xlsx',
   rawDetails: false,
 };
 

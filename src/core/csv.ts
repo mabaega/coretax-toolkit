@@ -72,6 +72,44 @@ function collectHeaders(rows: Row[]): string[] {
   return [...headers];
 }
 
+/** A typed spreadsheet cell: numbers stay numbers, everything else is text. */
+export type Cell = number | string;
+
+export interface Table {
+  headers: string[];
+  rows: Cell[][];
+}
+
+/**
+ * Typed cell for the XLSX export. Unlike CSV there is no locale parsing, so
+ * no text marker is needed: JSON numbers stay numbers (decimals survive any
+ * regional setting), strings stay text, and identifier-like numbers become
+ * text so Excel does not show 1.23E+12.
+ */
+function toCell(header: string, raw: unknown): Cell {
+  if (raw === null || raw === undefined) return '';
+  if (header.toLowerCase().includes('index')) return typeof raw === 'number' ? raw : String(raw);
+  if (typeof raw === 'number' && Number.isFinite(raw) && !header.toLowerCase().includes('date')) {
+    return looksLikeIdentifier(raw) ? String(raw) : raw;
+  }
+  const text = formatValue(header, raw);
+  // Drop only the marker formatValue itself added, never a quote in the data.
+  return text === `'${String(raw)}` ? String(raw) : text;
+}
+
+function toTable(rows: Row[]): Table {
+  const headers = collectHeaders(rows);
+  return { headers, rows: rows.map((row) => headers.map((h) => toCell(h, row[h]))) };
+}
+
+export function listToTable(rows: Row[]): Table {
+  return toTable(rows.map((r) => r ?? {}));
+}
+
+export function detailsToTable(details: unknown[]): Table {
+  return toTable(detailsToRows(details));
+}
+
 function render(rows: Row[]): string {
   if (rows.length === 0) return '';
   const headers = collectHeaders(rows);

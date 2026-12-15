@@ -26,7 +26,10 @@ One TypeScript codebase builds both the Chrome and the Firefox package.
   session expires midway, the files already fetched are still saved.
 
 **Raw data export**
-- List of all records for a year and month range, as CSV (Excel-friendly) or JSON.
+- List of all records for a year and month range, as Excel (.xlsx, the default), CSV or JSON.
+  XLSX stores numbers as real numbers and identifiers as text, so decimals do not
+  depend on the Windows regional settings (a CSV opened in Excel with an
+  Indonesian locale can misread `1500.5`). Use CSV only for importing into other tools.
 - Optional full detail document per e-Faktur (a second file, one CSV row per
   transaction line).
 - Year and months come from the panel, not from the table's own period filter,

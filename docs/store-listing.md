@@ -23,7 +23,7 @@ UNDUH PDF
 • Laporan dokumen yang gagal, bisa dibatalkan kapan saja; file yang sudah terunduh tetap tersimpan.
 
 DATA MENTAH
-• Daftar semua dokumen untuk tahun dan rentang bulan pilihan, sebagai CSV (siap dibuka di Excel) atau JSON.
+• Daftar semua dokumen untuk tahun dan rentang bulan pilihan, sebagai Excel (.xlsx, angka dan desimal tampil benar di Excel versi Indonesia), CSV, atau JSON.
 • Opsional: dokumen detail lengkap tiap e-Faktur, satu baris per transaksi.
 
 Halaman yang didukung: Pajak Masukan, Retur Pajak Masukan, Pajak Keluaran, Retur Pajak Keluaran, dan e-Bupot (BPU, BPNR, BP21, BP26, SP, CY).

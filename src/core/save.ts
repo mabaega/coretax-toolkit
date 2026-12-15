@@ -29,6 +29,13 @@ export function saveText(content: string, filename: string, mime: 'application/j
   saveBlob(new Blob([text], { type: `${mime};charset=utf-8` }), filename);
 }
 
+export function saveXlsx(bytes: Uint8Array, filename: string): void {
+  saveBlob(
+    new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+    filename,
+  );
+}
+
 export function savePdf(bytes: Uint8Array, filename: string): void {
   saveBlob(new Blob([bytes as BlobPart], { type: 'application/pdf' }), filename);
 }

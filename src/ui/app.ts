@@ -333,10 +333,13 @@ export class ToolkitApp {
           'select',
           {
             class: 'ct-select',
-            onchange: (e: Event) =>
-              this.updateSettings({ rawFormat: (e.target as HTMLSelectElement).value === 'json' ? 'json' : 'csv' }),
+            onchange: (e: Event) => {
+              const value = (e.target as HTMLSelectElement).value;
+              this.updateSettings({ rawFormat: value === 'json' || value === 'csv' ? value : 'xlsx' });
+            },
           },
-          h('option', { value: 'csv', selected: settings.rawFormat === 'csv' }, 'CSV (Excel)'),
+          h('option', { value: 'xlsx', selected: settings.rawFormat === 'xlsx' }, 'Excel (.xlsx), disarankan'),
+          h('option', { value: 'csv', selected: settings.rawFormat === 'csv' }, 'CSV (untuk impor ke aplikasi lain)'),
           h('option', { value: 'json', selected: settings.rawFormat === 'json' }, 'JSON'),
         ),
       ),

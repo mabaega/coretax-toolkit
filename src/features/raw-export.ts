@@ -1,14 +1,15 @@
 import type { CoreTaxApi } from '@/core/api';
-import { detailsToCsv, listToCsv } from '@/core/csv';
+import { detailsToCsv, detailsToTable, listToCsv, listToTable } from '@/core/csv';
+import { tableToXlsx } from '@/core/xlsx';
 import { fileTimestamp } from '@/core/filename';
 import type { PageDef } from '@/core/pages';
 import { buildPeriodListRequest } from '@/core/period';
 import { runQueue, type QueueFailure } from '@/core/queue';
-import { saveText } from '@/core/save';
+import { saveText, saveXlsx } from '@/core/save';
 import type { ListCapture } from '@/core/session';
 import type { CoreTaxRow, PeriodFilter } from '@/core/types';
 
-export type RawFormat = 'json' | 'csv';
+export type RawFormat = 'json' | 'csv' | 'xlsx';
 
 export interface RawProgress {
   phase: 'list' | 'details';
@@ -56,6 +57,12 @@ export async function fetchPeriodRows(
 }
 
 function save(data: unknown[], name: string, format: RawFormat, kind: 'list' | 'details'): SavedFile {
+  if (format === 'xlsx') {
+    const table = kind === 'list' ? listToTable(data as Record<string, unknown>[]) : detailsToTable(data);
+    const bytes = tableToXlsx(table);
+    saveXlsx(bytes, name);
+    return { name, records: data.length, sizeKb: Math.max(1, Math.round(bytes.byteLength / 1024)) };
+  }
   const content =
     format === 'json' ? JSON.stringify(data, null, 2) : kind === 'list' ? listToCsv(data as Record<string, unknown>[]) : detailsToCsv(data);
   saveText(content, name, format === 'json' ? 'application/json' : 'text/csv');
