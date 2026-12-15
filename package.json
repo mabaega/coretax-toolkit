@@ -3,7 +3,7 @@
   "description": "Browser extension for the Indonesian CoreTax DJP portal: bulk PDF download and raw data export (Excel/JSON) for e-Faktur and e-Bupot.",
   "private": true,
   "license": "MIT",
-  "version": "4.0.0",
+  "version": "4.0.1",
   "type": "module",
   "scripts": {
     "dev": "wxt",
